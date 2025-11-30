@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>WorkStudy Manager — Single File</title>
+<style>
+  :root{
+    --bg:#0e1a2b; --panel:#111827; --muted:#94a3b8; --accent:#ffb400;
+    --card:#0f1724; --card-2:#131a2b; --glass: rgba(255,255,255,0.03);
+  }
+  html,body{height:100%;margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:linear-gradient(180deg,var(--bg) 0%, #0b1630 100%);color:#e6eef8}
+  .topbar{height:56px;background:#111827;display:flex;align-items:center;justify-content:space-between;padding:0 18px;box-shadow:0 2px 6px rgba(0,0,0,0.6);border-bottom:1px solid rgba(255,255,255,0.03)}
+  .brand{font-weight:800;letter-spacing:0.2px}
+  .container{max-width:1100px;margin:18px auto;padding:0 18px}
+  .layout{display:grid;grid-template-columns:1fr 360px;gap:18px;align-items:start}
+  .card{background:linear-gradient(180deg,var(--card) 0%, var(--card-2) 100%);padding:18px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 8px 24px rgba(2,6,23,0.6)}
+  .h1{font-size:22px;margin:6px 0 16px;font-weight:800}
+  .h2{font-size:16px;margin:0 0 8px;font-weight:700}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:var(--glass);color:var(--muted);outline:none;box-sizing:border-box}
+  textarea{min-height:90px;resize:vertical}
+  .btn{display:inline-block;padding:8px 12px;border-radius:8px;background:linear-gradient(180deg,var(--accent), #f7c56a);color:#062022;font-weight:800;border:none;cursor:pointer}
+  .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);padding:6px 10px;border-radius:8px;cursor:pointer}
+  .small{font-size:13px;color:var(--muted)}
+  .row{display:flex;gap:12px}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .job-item{padding:12px;border-radius:8px;background:rgba(255,255,255,0.02);margin-bottom:10px}
+  .muted{color:var(--muted)}
+  .pill{display:inline-block;background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:999px;font-weight:700;color:var(--muted);font-size:13px;margin-top:6px}
+  .right{justify-self:end}
+  .navlinks{display:flex;gap:8px;align-items:center}
+  .linkbtn{background:transparent;border:1px solid rgba(255,255,255,0.03);padding:6px 10px;border-radius:8px;color:var(--muted);cursor:pointer}
+  .stack{display:flex;flex-direction:column;gap:12px}
+  .small-card{padding:12px;border-radius:8px;background:rgba(255,255,255,0.02)}
+  /* compact layout for mobile */
+  @media (max-width:980px){
+    .layout{grid-template-columns:1fr; padding-bottom:40px}
+    .right{justify-self:start}
+  }
+  /* header user */
+  .user-info{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
+  .logout{background:#0b1320;color:var(--muted);border:1px solid rgba(255,255,255,0.03);padding:6px 8px;border-radius:8px;cursor:pointer}
+  .stats{display:flex;gap:12px}
+  .stat{background:rgba(255,255,255,0.02);padding:12px;border-radius:8px;text-align:center;flex:1}
+  .stat .num{font-size:20px;font-weight:800;color:var(--accent)}
+  .footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+  a.small-link{color:var(--muted);text-decoration:underline;font-size:13px}
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">WorkStudy Manager — Demo</div>
+    <div class="navlinks">
+      <div id="signedAs" class="user-info">Not signed</div>
+      <button id="logoutBtn" class="logout" style="display:none">Logout</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- Login area (shown when not signed) -->
+    <div id="loginArea" class="card" style="max-width:760px;margin:auto">
+      <div class="h1">Login (Demo)</div>
+      <div class="small">Choose Admin or Student — data is stored locally in your browser. Use this demo to test the UI flows.</div>
+      <div style="height:12px"></div>
+      <label>Role</label>
+      <select id="roleSelect"><option value="student">Student</option><option value="admin">Admin</option></select>
+      <label>Display name</label>
+      <input id="displayName" placeholder="Your name (optional)" />
+      <div style="height:8px"></div>
+      <div class="row">
+        <button id="enterBtn" class="btn">Enter</button>
+        <button id="demoSeed" class="btn-ghost">Seed demo data</button>
+      </div>
+    </div>
+
+    <!-- Main layout -->
+    <div id="mainArea" style="display:none">
+      <div class="layout">
+        <div>
+          <div class="h1" id="pageTitle">Dashboard</div>
+
+          <!-- Admin: Overview + Create job + Jobs list -->
+          <div id="adminSection" style="display:none">
+            <div class="card">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <div>
+                  <div class="h2">Overview</div>
+                  <div class="stats" style="margin-top:8px">
+                    <div class="stat"><div class="num" id="statJobs">0</div><div class="small muted">Jobs</div></div>
+                    <div class="stat"><div class="num" id="statApps">0</div><div class="small muted">Applications</div></div>
+                    <div class="stat"><div class="num" id="statHours">0</div><div class="small muted">Timesheets</div></div>
+                  </div>
+                </div>
+                <div style="width:220px">
+                  <div class="small muted">Signed in as</div>
+                  <div style="font-weight:800" id="adminName">Admin</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-top:12px">
+              <div class="h2">Create Job Posting</div>
+              <div class="grid-2">
+                <div>
+                  <label>Title</label>
+                  <input id="jobTitle" placeholder="e.g., Library Assistant" />
+                </div>
+                <div>
+                  <label>Hours / week</label>
+                  <input id="jobHours" type="number" min="1" placeholder="6" />
+                </div>
+              </div>
+              <label>Description</label>
+              <textarea id="jobDesc" placeholder="Short description"></textarea>
+              <div style="height:8px"></div>
+              <button id="createJobBtn" class="btn">Create Job</button>
+            </div>
+
+            <div class="card" style="margin-top:12px">
+              <div class="h2">Jobs</div>
+              <div id="jobsListAdmin"></div>
+            </div>
+          </div>
+
+          <!-- Student: view jobs and timesheet form -->
+          <div id="studentSection" style="display:none">
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <div>
+                  <div class="h2">Student Dashboard</div>
+                  <div class="small muted">Find jobs, apply, and log work hours</div>
+                </div>
+                <div style="width:220px;text-align:right">
+                  <div class="small muted">Signed in as</div>
+                  <div style="font-weight:800" id="studentName">Student</div>
+                </div>
+              </div>
+
+              <div style="height:12px"></div>
+              <div class="h2">Available Jobs</div>
+              <div id="jobsListStudent"></div>
+            </div>
+
+            <div class="card" style="margin-top:12px">
+              <div class="h2">Log Work Hours</div>
+              <label>Selected Job</label>
+              <select id="tsJob"></select>
+              <div class="row">
+                <div style="flex:1">
+                  <label>Date</label>
+                  <input id="tsDate" type="date" />
+                </div>
+                <div style="width:140px">
+                  <label>Hours</label>
+                  <input id="tsHours" type="number" min="0.25" step="0.25" placeholder="2" />
+                </div>
+              </div>
+              <label>Note (optional)</label>
+              <input id="tsNote" placeholder="Short note" />
+              <div style="height:8px"></div>
+              <button id="logTsBtn" class="btn">Submit Timesheet</button>
+            </div>
+          </div>
+
+          <!-- Common area: my apps and my timesheets for both roles -->
+          <div class="card" style="margin-top:12px">
+            <div class="h2">Applications & Timesheets</div>
+            <div id="myApps" style="margin-bottom:10px"></div>
+            <div id="myTs"></div>
+          </div>
+
+          <div class="footer">This demo stores everything in your browser's localStorage. To reset, clear site storage.</div>
+        </div>
+
+        <!-- Right column: quick widgets / admin controls -->
+        <div>
+          <div id="rightStack" class="stack">
+            <div class="small-card card" id="applicationsCard" style="display:none">
+              <div class="h2">Applications</div>
+              <div id="appsAdminList"></div>
+            </div>
+
+            <div class="small-card card" id="timesheetsCard" style="display:none">
+              <div class="h2">Timesheets</div>
+              <div id="tsAdminList"></div>
+            </div>
+
+            <div class="small-card card">
+              <div class="h2">Quick Tips</div>
+              <ul class="small muted">
+                <li>Admin: create jobs and approve applications/timesheets.</li>
+                <li>Student: apply & log hours. Admin must approve to record hours.</li>
+                <li>Data is saved locally — clear localStorage to reset.</li>
+              </ul>
+              <div style="height:8px"></div>
+              <button id="exportBtn" class="btn-ghost">Export JSON</button>
+              <button id="importBtn" class="btn-ghost" style="margin-left:8px">Import JSON</button>
+              <input id="importFile" type="file" accept=".json" style="display:none"/>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/*
+  Single-file WorkStudy frontend.
+  Data models saved to localStorage as:
+    ws_users - array of users {id,name,role}
+    ws_jobs - array {id,title,description,hours}
+    ws_apps - array {id,jobId,studentId,cover,status}
+    ws_timesheets - array {id,jobId,studentId,date,hours,note,status,feedback}
+  Basic auth: just a selected role & name (no passwords).
+*/
+(function(){
+  // helpers
+  const uid = ()=>Math.random().toString(36).slice(2,9);
+  const $ = sel => document.querySelector(sel);
+  const el = (tag, attrs={})=> { const e=document.createElement(tag); Object.assign(e, attrs); return e; };
+
+  // storage helpers
+  function read(key){ try{ return JSON.parse(localStorage.getItem(key)||'null') }catch(e){return null} }
+  function write(k,v){ localStorage.setItem(k, JSON.stringify(v)) }
+
+  // ensure seeds
+  function ensureSeed(){
+    if(!read('ws_users')){
+      const admin = {id:'admin-1', name:'Admin User', role:'admin'};
+      write('ws_users',[admin]);
+    }
+    if(!read('ws_jobs')){
+      write('ws_jobs',[
+        {id:'job-1', title:'Library Assistant', description:'Help shelve books and assist students.', hours:6},
+        {id:'job-2', title:'Lab Helper', description:'Assist lab technicians with equipment setup.', hours:8}
+      ]);
+    }
+    if(!read('ws_apps')) write('ws_apps',[]);
+    if(!read('ws_timesheets')) write('ws_timesheets',[]);
+  }
+
+  // UI state
+  let currentUser = null; // {id,name,role}
+  function signedIn(){ return !!currentUser }
+
+  // elements
+  const loginArea = $('#loginArea');
+  const mainArea = $('#mainArea');
+  const roleSelect = $('#roleSelect');
+  const displayName = $('#displayName');
+  const enterBtn = $('#enterBtn');
+  const demoSeed = $('#demoSeed');
+  const signedAs = $('#signedAs');
+  const logoutBtn = $('#logoutBtn');
+
+  // admin elements
+  const adminSection = $('#adminSection');
+  const createJobBtn = $('#createJobBtn');
+  const jobTitle = $('#jobTitle');
+  const jobDesc = $('#jobDesc');
+  const jobHours = $('#jobHours');
+  const jobsListAdmin = $('#jobsListAdmin');
+
+  // student
+  const studentSection = $('#studentSection');
+  const jobsListStudent = $('#jobsListStudent');
+  const tsJob = $('#tsJob');
+  const tsDate = $('#tsDate');
+  const tsHours = $('#tsHours');
+  const tsNote = $('#tsNote');
+  const logTsBtn = $('#logTsBtn');
+
+  // admin right lists
+  const applicationsCard = $('#applicationsCard');
+  const timesheetsCard = $('#timesheetsCard');
+  const appsAdminList = $('#appsAdminList');
+  const tsAdminList = $('#tsAdminList');
+
+  // common
+  const myApps = $('#myApps');
+  const myTs = $('#myTs');
+  const statJobs = $('#statJobs');
+  const statApps = $('#statApps');
+  const statHours = $('#statHours');
+  const adminName = $('#adminName');
+  const studentName = $('#studentName');
+
+  const exportBtn = $('#exportBtn');
+  const importBtn = $('#importBtn');
+  const importFile = $('#importFile');
+
+  // load & render functions
+  function loadAll(){
+    ensureSeed();
+    // try to restore current user from sessionStorage
+    const sess = sessionStorage.getItem('ws_user');
+    if(sess) currentUser = JSON.parse(sess);
+  }
+
+  function saveSession(){
+    if(currentUser) sessionStorage.setItem('ws_user', JSON.stringify(currentUser));
+    else sessionStorage.removeItem('ws_user');
+  }
+
+  function render(){
+    if(!signedIn()){
+      loginArea.style.display='block';
+      mainArea.style.display='none';
+      signedAs.textContent='Not signed';
+      logoutBtn.style.display='none';
+      return;
+    }
+    loginArea.style.display='none';
+    mainArea.style.display='block';
+    signedAs.textContent = currentUser.name ? (currentUser.name + ' ('+currentUser.role+')') : ('('+currentUser.role+')');
+    logoutBtn.style.display='inline-block';
+    // show sections by role
+    if(currentUser.role === 'admin'){
+      adminSection.style.display='block';
+      studentSection.style.display='none';
+      applicationsCard.style.display='block';
+      timesheetsCard.style.display='block';
+      adminName.textContent = currentUser.name || 'Admin';
+      $('#pageTitle').textContent = 'Admin Dashboard';
+    }else{
+      adminSection.style.display='none';
+      studentSection.style.display='block';
+      applicationsCard.style.display='none';
+      timesheetsCard.style.display='none';
+      studentName.textContent = currentUser.name || 'Student';
+      $('#pageTitle').textContent = 'Student Dashboard';
+    }
+    renderJobs();
+    renderAdminApps();
+    renderAdminTimesheets();
+    renderMyApplications();
+    renderMyTimesheets();
+    renderStats();
+    populateTsJobSelect();
+  }
+
+  // jobs
+  function getJobs(){ return read('ws_jobs') || [] }
+  function saveJobs(j){ write('ws_jobs', j) }
+  function createJob(title,desc,hours){
+    const jobs = getJobs();
+    jobs.unshift({id: 'job-'+uid(), title, description: desc, hours:+hours});
+    saveJobs(jobs);
+  }
+  function deleteJob(id){
+    write('ws_jobs', getJobs().filter(j=>j.id!==id));
+    // remove related apps/timesheets
+    write('ws_apps', (read('ws_apps')||[]).filter(a=>a.jobId!==id));
+    write('ws_timesheets', (read('ws_timesheets')||[]).filter(t=>t.jobId!==id));
+  }
+
+  // applications
+  function getApps(){ return read('ws_apps') || [] }
+  function saveApps(a){ write('ws_apps', a) }
+  function applyJob(jobId, studentId, cover){
+    const apps = getApps();
+    apps.unshift({id:'app-'+uid(), jobId, studentId, cover, status:'pending', createdAt:Date.now()});
+    saveApps(apps);
+  }
+  function setAppStatus(appId, status){
+    const apps = getApps(); const a = apps.find(x=>x.id===appId); if(a){ a.status=status; saveApps(apps); }
+  }
+
+  // timesheets
+  function getTs(){ return read('ws_timesheets') || [] }
+  function saveTs(arr){ write('ws_timesheets', arr) }
+  function addTs(jobId, studentId, date, hours, note){
+    const arr = getTs();
+    arr.unshift({id:'ts-'+uid(), jobId, studentId, date, hours:+hours, note, status:'pending', feedback:null, createdAt:Date.now()});
+    saveTs(arr);
+  }
+  function setTsStatus(id, status){ const arr=getTs(); const t=arr.find(x=>x.id===id); if(t){ t.status=status; saveTs(arr); } }
+  function setTsFeedback(id, fb){ const arr=getTs(); const t=arr.find(x=>x.id===id); if(t){ t.feedback=fb; saveTs(arr); } }
+
+  // render lists
+  function renderJobs(){
+    const jobs = getJobs();
+    // admin list
+    jobsListAdmin.innerHTML='';
+    for(const j of jobs){
+      const d = elDiv('job-item');
+      d.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:start">
+        <div>
+          <div style="font-weight:800">${escapeHtml(j.title)}</div>
+          <div class="muted">${escapeHtml(j.description)}</div>
+          <div class="pill">Hours/week: ${j.hours}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="btn-ghost" data-delete="${j.id}">Delete</button>
+        </div>
+      </div>`;
+      jobsListAdmin.appendChild(d);
+    }
+    // student list
+    jobsListStudent.innerHTML='';
+    for(const j of jobs){
+      const d = elDiv('job-item');
+      d.innerHTML = `<div style="display:flex;justify-content:space-between">
+        <div style="flex:1">
+          <div style="font-weight:800">${escapeHtml(j.title)}</div>
+          <div class="muted">${escapeHtml(j.description)}</div>
+          <div class="pill">Hours/week: ${j.hours}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+          <button class="btn-ghost" data-select="${j.id}">Select</button>
+          <button class="btn" data-apply="${j.id}" style="margin-top:6px">Apply</button>
+        </div>
+      </div>`;
+      jobsListStudent.appendChild(d);
+    }
+  }
+
+  function populateTsJobSelect(){
+    const jobs = getJobs();
+    tsJob.innerHTML = '<option value="">Pick a job</option>';
+    for(const j of jobs){
+      const o = document.createElement('option'); o.value = j.id; o.textContent = j.title; tsJob.appendChild(o);
+    }
+  }
+
+  function renderAdminApps(){
+    const apps = getApps(), jobs = getJobs(), users = read('ws_users')||[];
+    appsAdminList.innerHTML='';
+    for(const a of apps){
+      const student = users.find(u=>u.id===a.studentId);
+      const job = jobs.find(j=>j.id===a.jobId) || {title:'Deleted'};
+      const card = elDiv('small-card');
+      card.innerHTML = `<div style="font-weight:800">${escapeHtml(student?student.name:'Unknown')}</div>
+        <div class="muted">applied for <em>${escapeHtml(job.title)}</em></div>
+        <div class="muted" style="margin-top:6px">${escapeHtml(a.cover||'—')}</div>
+        <div style="margin-top:8px">
+          <button class="btn-ghost" data-app-approve="${a.id}">Approve</button>
+          <button class="btn-ghost" data-app-reject="${a.id}">Reject</button>
+        </div>`;
+      appsAdminList.appendChild(card);
+    }
+  }
+
+  function renderAdminTimesheets(){
+    const ts = getTs(), jobs = getJobs(), users = read('ws_users')||[];
+    tsAdminList.innerHTML='';
+    for(const t of ts){
+      const student = users.find(u=>u.id===t.studentId);
+      const job = jobs.find(j=>j.id===t.jobId) || {title:'Deleted'};
+      const card = elDiv('small-card');
+      card.innerHTML = `<div style="font-weight:800">${escapeHtml(student?student.name:'Unknown')} — ${escapeHtml(job.title)}</div>
+        <div class="muted">${escapeHtml(t.date)} — ${t.hours} hrs</div>
+        <div class="muted">Status: ${t.status}</div>
+        <div style="margin-top:8px">
+          <input placeholder="Feedback" data-fb="${t.id}" style="width:100%;padding:8px;border-radius:6px;margin-bottom:6px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03);color:var(--muted)">
+          <div style="display:flex;gap:8px">
+            <button class="btn-ghost" data-ts-approve="${t.id}">Approve</button>
+            <button class="btn-ghost" data-ts-reject="${t.id}">Reject</button>
+            <button class="btn-ghost" data-ts-savefb="${t.id}">Save FB</button>
+          </div>
+        </div>`;
+      tsAdminList.appendChild(card);
+    }
+  }
+
+  function renderMyApplications(){
+    if(!currentUser) return;
+    const apps = getApps(), jobs = getJobs();
+    const mine = apps.filter(a=>a.studentId===currentUser.id);
+    myApps.innerHTML = '<div class="h2">My Applications</div>';
+    if(!mine.length) myApps.innerHTML += '<div class="muted">No applications yet.</div>';
+    for(const a of mine){
+      const job = jobs.find(j=>j.id===a.jobId) || {title:'Deleted'};
+      const s = `<div style="padding:10px;border-radius:8px;background:rgba(255,255,255,0.01);margin-top:8px">
+        <div style="font-weight:800">${escapeHtml(job.title)}</div>
+        <div class="muted">${escapeHtml(a.cover||'—')}</div>
+        <div class="muted">Status: ${a.status}</div>
+      </div>`;
+      myApps.innerHTML += s;
+    }
+  }
+
+  function renderMyTimesheets(){
+    if(!currentUser) return;
+    const ts = getTs(), jobs = getJobs();
+    const mine = ts.filter(t=>t.studentId===currentUser.id);
+    myTs.innerHTML = '<div class="h2">My Timesheets</div>';
+    if(!mine.length) myTs.innerHTML += '<div class="muted">No timesheets yet.</div>';
+    for(const t of mine){
+      const job = jobs.find(j=>j.id===t.jobId) || {title:'Deleted'};
+      const s = `<div style="padding:10px;border-radius:8px;background:rgba(255,255,255,0.01);margin-top:8px">
+        <div style="font-weight:800">${escapeHtml(job.title)}</div>
+        <div class="muted">${escapeHtml(t.date)} — ${t.hours} hrs</div>
+        <div class="muted">Status: ${t.status}</div>
+        <div class="muted">Feedback: ${escapeHtml(t.feedback||'—')}</div>
+      </div>`;
+      myTs.innerHTML += s;
+    }
+  }
+
+  function renderStats(){
+    const jobs = getJobs().length;
+    const apps = getApps().length;
+    const ts = getTs().length;
+    statJobs.textContent = jobs;
+    statApps.textContent = apps;
+    statHours.textContent = ts;
+  }
+
+  // utility
+  function elDiv(cls){ const d=document.createElement('div'); if(cls) d.className=cls; return d; }
+  function escapeHtml(s){ if(!s && s !== 0) return ''; return String(s).replace(/[&<>"]/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c])); }
+
+  // event handlers
+  enterBtn.addEventListener('click', ()=>{
+    const role = roleSelect.value;
+    const name = (displayName.value||'').trim() || (role==='admin'?'Admin User':'Student');
+    // create user in ws_users
+    let users = read('ws_users')||[];
+    // check if same name+role exists -> reuse id
+    let user = users.find(u=>u.name===name && u.role===role);
+    if(!user){
+      user = {id: 'u-'+uid(), name, role};
+      users.push(user); write('ws_users', users);
+    }
+    currentUser = user;
+    saveSession();
+    render();
+  });
+
+  demoSeed.addEventListener('click', ()=>{
+    ensureSeed();
+    // seed a sample student + app + timesheet
+    let users = read('ws_users')||[];
+    if(!users.find(u=>u.role==='student')) users.push({id:'stu-1',name:'Alice Doe',role:'student'});
+    write('ws_users', users);
+    // sample app & ts
+    const jobs = getJobs();
+    if(jobs.length){
+      const apps = read('ws_apps')||[];
+      if(!apps.length) apps.push({id:'app-demo', jobId:jobs[0].id, studentId: users.find(u=>u.role==='student').id, cover:'I love libraries!', status:'approved', createdAt:Date.now()});
+      write('ws_apps', apps);
+      const ts = read('ws_timesheets')||[];
+      if(!ts.length) ts.push({id:'ts-demo', jobId:jobs[0].id, studentId: users.find(u=>u.role==='student').id, date: new Date().toISOString().slice(0,10), hours:3, note:'Night shift', status:'approved', feedback:'Good work'});
+      write('ws_timesheets', ts);
+    }
+    alert('Demo data seeded.');
+    render();
+  });
+
+  // job create
+  createJobBtn.addEventListener('click', ()=>{
+    const t = jobTitle.value.trim(); const d = jobDesc.value.trim(); const h = jobHours.value || 6;
+    if(!t){ alert('Enter title'); return; }
+    createJob(t,d,h);
+    jobTitle.value=''; jobDesc.value=''; jobHours.value='';
+    render();
+  });
+
+  // delegated events for admin job delete
+  jobsListAdmin.addEventListener('click', (ev)=>{
+    const id = ev.target.dataset.delete;
+    if(id){
+      if(confirm('Delete job and related apps/timesheets?')){ deleteJob(id); render(); }
+    }
+  });
+
+  // student actions: select & apply
+  jobsListStudent.addEventListener('click', (ev)=>{
+    const sel = ev.target.dataset.select;
+    const apply = ev.target.dataset.apply;
+    if(sel){
+      tsJob.value = sel;
+      window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});
+    }
+    if(apply){
+      const cover = prompt('Enter a short cover letter (optional):') || '';
+      if(!currentUser){ alert('Please sign in'); return; }
+      applyJob(apply, currentUser.id, cover);
+      alert('Applied');
+      render();
+    }
+  });
+
+  // timesheet submit
+  logTsBtn.addEventListener('click', ()=>{
+    if(!currentUser){ alert('Please sign in'); return; }
+    if(!tsJob.value){ alert('Select a job'); return; }
+    if(!tsDate.value){ alert('Pick a date'); return; }
+    if(!tsHours.value || tsHours.value<=0){ alert('Enter hours'); return; }
+    addTs(tsJob.value, currentUser.id, tsDate.value, tsHours.value, tsNote.value || '');
+    tsDate.value=''; tsHours.value=''; tsNote.value=''; tsJob.value='';
+    alert('Timesheet submitted (pending approval)');
+    render();
+  });
+
+  // admin apps & ts delegation
+  appsAdminList.addEventListener('click', (ev)=>{
+    if(ev.target.dataset.appApprove){ setAppStatus(ev.target.dataset.appApprove,'approved'); render(); }
+    if(ev.target.dataset.appReject){ setAppStatus(ev.target.dataset.appReject,'rejected'); render(); }
+  });
+
+  tsAdminList.addEventListener('click', (ev)=>{
+    if(ev.target.dataset.tsApprove){ setTsStatus(ev.target.dataset.tsApprove,'approved'); render(); }
+    if(ev.target.dataset.tsReject){ setTsStatus(ev.target.dataset.tsReject,'rejected'); render(); }
+    if(ev.target.dataset.tsSavefb){
+      const id = ev.target.dataset.tsSavefb;
+      // find textarea/input sibling
+      const input = ev.target.closest('.small-card').querySelector('[data-fb="'+id+'"]') || ev.target.closest('.small-card').querySelector('input');
+      const fb = input ? input.value : '';
+      setTsFeedback(id, fb);
+      alert('Feedback saved');
+      render();
+    }
+  });
+
+  // logout
+  logoutBtn.addEventListener('click', ()=>{ currentUser=null; saveSession(); render(); });
+
+  // header state
+  function updateHeader(){ if(currentUser){ $('#signedAs').textContent = currentUser.name + ' ('+currentUser.role+')'; logoutBtn.style.display='inline-block'; } else { $('#signedAs').textContent='Not signed'; logoutBtn.style.display='none'; } }
+
+  // export/import
+  exportBtn.addEventListener('click', ()=>{
+    const dump = {
+      users: read('ws_users')||[],
+      jobs: read('ws_jobs')||[],
+      apps: read('ws_apps')||[],
+      timesheets: read('ws_timesheets')||[]
+    };
+    const blob = new Blob([JSON.stringify(dump,null,2)],{type:'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download='workstudy_dump.json'; a.click();
+  });
+  importBtn.addEventListener('click', ()=> importFile.click());
+  importFile.addEventListener('change', (ev)=>{
+    const f = ev.target.files[0];
+    if(!f) return;
+    const reader = new FileReader();
+    reader.onload = (e)=>{
+      try{
+        const data = JSON.parse(e.target.result);
+        if(data.users) write('ws_users', data.users);
+        if(data.jobs) write('ws_jobs', data.jobs);
+        if(data.apps) write('ws_apps', data.apps);
+        if(data.timesheets) write('ws_timesheets', data.timesheets);
+        alert('Imported.');
+        render();
+      }catch(err){ alert('Invalid JSON'); }
+    };
+    reader.readAsText(f);
+  });
+
+  // init
+  loadAll();
+  ensureSeed();
+  render();
+
+  // small helper: expose seed function globally (debug)
+  window.__ws = { read, write, ensureSeed };
+})();
+</script>
+</body>
+</html>
